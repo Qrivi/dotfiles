@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env zsh
 
 # Reset the public schema of a PostgreSQL development container.
 set -euo pipefail
@@ -19,25 +19,41 @@ user_override=''
 database_override=''
 assume_yes=false
 
-while [[ $# -gt 0 ]]; do
+while (( $# > 0 )); do
   case "$1" in
-    -h|--help) usage; exit 0 ;;
-    -y|--yes) assume_yes=true; shift ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    -y|--yes)
+      assume_yes=true
+      shift
+      ;;
     -U|--username|-d|--dbname)
-      if [[ $# -lt 2 || -z "$2" || "$2" == -* ]]; then
+      if (( $# < 2 )) || [[ -z "$2" || "$2" == -* ]]; then
         printf 'Error: %s requires a value.\n' "$1" >&2
+        usage >&2
         exit 2
       fi
       case "$1" in
-        -U|--username) user_override="$2" ;;
-        -d|--dbname) database_override="$2" ;;
+        -U|--username)
+          user_override="$2"
+          ;;
+        -d|--dbname)
+          database_override="$2"
+          ;;
       esac
       shift 2
       ;;
-    -*) printf 'Error: unknown option %s.\n' "$1" >&2; usage >&2; exit 2 ;;
+    -*)
+      printf 'Error: unknown option %s.\n' "$1" >&2
+      usage >&2
+      exit 2
+      ;;
     *)
       if [[ -n "$container" || -z "$1" ]]; then
         printf 'Error: provide exactly one container name.\n' >&2
+        usage >&2
         exit 2
       fi
       container="$1"
@@ -66,14 +82,18 @@ docker exec -- "$container" sh -eu -c '
 if [[ "$assume_yes" == false ]]; then
   printf '\nDelete all tables and data in its public schema? [y/N] '
   answer=''
-  if ! IFS= read -r -n 1 answer; then
+  if ! IFS= read -r -k 1 -u 0 answer; then
     printf '\nCancelled.\n'
     exit 1
   fi
   printf '\n'
   case "$answer" in
-    y|Y) ;;
-    *) printf 'Canceled.\n'; exit 1 ;;
+    y|Y)
+      ;;
+    *)
+      printf 'Cancelled.\n'
+      exit 1
+      ;;
   esac
 fi
 

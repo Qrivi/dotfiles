@@ -1,28 +1,39 @@
 #!/usr/bin/env zsh
 
-if [[ -z "$1" || "$1" == *[^0-9]* ]] || (( $1 < 1 || $1 > 65535 )); then
-  echo "Usage: killport <port>"
-  exit 1
+usage() {
+  print -r -- 'Usage: killport <port>'
+}
+
+case "${1:-}" in
+  -h|--help)
+    usage
+    exit 0
+    ;;
+esac
+
+if (( $# != 1 )) || [[ "$1" != <1-65535> ]]; then
+  usage >&2
+  exit 2
 fi
 
-port=$1
-pids=("${(@f)$(lsof -nP -tiTCP:$port -sTCP:LISTEN)}")
+port="$1"
+pids=(${(f)"$(lsof -nP -tiTCP:"$port" -sTCP:LISTEN)"})
 
-if (( ${#pids} == 0 )); then
-  echo "No process listening on port $port."
+if (( ${#pids[@]} == 0 )); then
+  print -r -- "No process listening on port $port."
   exit 0
 fi
 
-echo "Processes listening on port $port:"
-lsof -nP -iTCP:$port -sTCP:LISTEN
+print -r -- "Processes listening on port $port:"
+lsof -nP -iTCP:"$port" -sTCP:LISTEN
 
-echo
+print
 read -q "REPLY?Kill these processes? [y/N] "
-echo
+print
 
 if [[ "$REPLY" == [yY] ]]; then
-  kill -TERM "${pids[@]}"
-  echo "Sent SIGTERM to PID(s): ${pids[*]}"
+  kill -TERM "${pids[@]}" || exit 1
+  print -r -- "Sent SIGTERM to PID(s): ${pids[*]}"
 else
-  echo "Cancelled."
+  print -r -- "Cancelled."
 fi

@@ -2,23 +2,41 @@
 
 set -e
 
-if [[ -z "$1" ]]; then
-  print -u2 'Usage: portinfo <port> [stop|kill]'
-  exit 1
+usage() {
+  print -r -- 'Usage: portinfo <port> [info|stop|kill]'
+}
+
+case "${1:-}" in
+  -h|--help)
+    usage
+    exit 0
+    ;;
+esac
+
+if (( $# < 1 || $# > 2 )); then
+  usage >&2
+  exit 2
 fi
 
 port="$1"
 action="${2:-info}"
 
-if [[ "$port" != <-> ]]; then
-  print -u2 "Error: Invalid port: $port"
-  exit 1
+if [[ "$port" != <1-65535> ]]; then
+  print -ru2 -- "Error: Invalid port: $port"
+  usage >&2
+  exit 2
 fi
 
-pids=("${(@f)$(lsof -ti :"$port" 2>/dev/null)}")
+if [[ "$action" != info && "$action" != stop && "$action" != kill ]]; then
+  print -ru2 -- "Error: Unknown action: $action"
+  usage >&2
+  exit 2
+fi
+
+pids=(${(f)"$(lsof -ti :"$port" 2>/dev/null || true)"})
 
 if (( ${#pids[@]} == 0 )); then
-  print "No process is using port $port."
+  print -r -- "No process is using port $port."
   exit 0
 fi
 
@@ -28,18 +46,12 @@ case "$action" in
     ;;
 
   stop)
-    print "Sending SIGTERM to process(es): ${pids[*]}"
+    print -r -- "Sending SIGTERM to process(es): ${pids[*]}"
     kill -15 "${pids[@]}"
     ;;
 
   kill)
-    print "Sending SIGKILL to process(es): ${pids[*]}"
+    print -r -- "Sending SIGKILL to process(es): ${pids[*]}"
     kill -9 "${pids[@]}"
-    ;;
-
-  *)
-    print -u2 "Error: Unknown action: $action"
-    print -u2 'Usage: portinfo <port> [stop|kill]'
-    exit 1
     ;;
 esac

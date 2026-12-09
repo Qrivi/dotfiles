@@ -2,8 +2,24 @@
 
 set -e
 
+usage() {
+  print -r -- 'Usage: brewdeps'
+}
+
+case "${1:-}" in
+  -h|--help)
+    usage
+    exit 0
+    ;;
+esac
+
+if (( $# != 0 )); then
+  usage >&2
+  exit 2
+fi
+
 if ! command -v brew >/dev/null 2>&1; then
-  print -u2 "Error: Homebrew is not installed."
+  print -ru2 -- "Error: Homebrew is not installed."
   exit 1
 fi
 

@@ -1,15 +1,26 @@
 #!/usr/bin/env zsh
 
-if [[ -z "$1" ]]; then
-  echo "Usage: countdown <seconds>" >&2
-  exit 1
+usage() {
+  print -r -- 'Usage: countdown <seconds>'
+}
+
+case "${1:-}" in
+  -h|--help)
+    usage
+    exit 0
+    ;;
+esac
+
+if (( $# != 1 )) || [[ "$1" != <-> ]]; then
+  usage >&2
+  exit 2
 fi
 
-secs=$(($1 * 1))
-echo "⚠️  Ctrl+C now if this was a mistake"
-while [ $secs -gt 0 ]; do
-  echo -ne "   $secs seconds left to abort...\033[0K\r"
+seconds=$1
+print -r -- "⚠️  Ctrl+C now if this was a mistake"
+while (( seconds > 0 )); do
+  printf '   %s seconds left to abort...\033[0K\r' "$seconds"
   sleep 1
-  : $((secs--))
+  (( seconds-- ))
 done
-printf "\n   Time's up! \n\n"
+printf "\n   Time's up!\n\n"

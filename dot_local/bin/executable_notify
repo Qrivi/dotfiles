@@ -2,16 +2,44 @@
 
 set -e
 
+usage() {
+  print -r -- 'Usage: notify [-t|--title TITLE] [-m|--message MESSAGE] [-s|--sound SOUND]'
+}
+
 title="Terminal"
 message="Hello World"
 sound="bell" # maps on macOS and Linux
 
-while [[ $# -gt 0 ]]; do
+while (( $# > 0 )); do
   case "$1" in
-    -t|--title) title="$2"; shift 2 ;;
-    -m|--message) message="$2"; shift 2 ;;
-    -s|--sound) sound="$2"; shift 2 ;;
-    *) echo "Unknown option: $1" >&2; exit 1 ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    -t|--title|-m|--message|-s|--sound)
+      if (( $# < 2 )); then
+        print -ru2 -- "Error: $1 requires a value."
+        usage >&2
+        exit 2
+      fi
+      case "$1" in
+        -t|--title)
+          title="$2"
+          ;;
+        -m|--message)
+          message="$2"
+          ;;
+        -s|--sound)
+          sound="$2"
+          ;;
+      esac
+      shift 2
+      ;;
+    *)
+      print -ru2 -- "Error: Unknown option: $1"
+      usage >&2
+      exit 2
+      ;;
   esac
 done
 
@@ -22,7 +50,7 @@ elif [[ "$OSTYPE" == linux* ]]; then
   cmd=(notify-send "$title" "$message")
   [[ -n "$sound" ]] && cmd+=(-h "string:sound-name:$sound")
 else
-  echo "Error: Unsupported operating system: $system" >&2
+  print -ru2 -- "Error: Unsupported operating system: $OSTYPE"
   exit 1
 fi
 

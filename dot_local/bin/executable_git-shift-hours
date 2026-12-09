@@ -2,12 +2,21 @@
 
 set -euo pipefail
 
+usage() {
+  print -r -- 'Usage: git-shift-hours [first-commit] <hours>'
+  print -r -- 'Examples: git-shift-hours 3 or git-shift-hours HEAD~5 3'
+}
+
+case "${1:-}" in
+  -h|--help)
+    usage
+    exit 0
+    ;;
+esac
+
 if (( $# < 1 || $# > 2 )); then
-  echo "Usage: $(basename "$0") [first-commit] <hours>"
-  echo "Examples:"
-  echo "  $(basename "$0") 3"
-  echo "  $(basename "$0") HEAD~5 3"
-  exit 1
+  usage >&2
+  exit 2
 fi
 
 if (( $# == 1 )); then
@@ -19,34 +28,34 @@ else
 fi
 
 if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
-  echo "Error: not inside a Git repository."
+  print -ru2 -- "Error: not inside a Git repository."
   exit 1
 fi
 
 if ! [[ "$hours" =~ '^[1-9][0-9]*$' ]]; then
-  echo "Error: hours must be a positive integer."
-  exit 1
+  print -ru2 -- "Error: hours must be a positive integer."
+  exit 2
 fi
 
-first_commit="$(git rev-parse --verify "${first_commit}^{commit}")"
+first_commit="$(git rev-parse --verify --end-of-options "${first_commit}^{commit}")"
 
 if ! git merge-base --is-ancestor "$first_commit" HEAD; then
-  echo "Error: $first_commit is not an ancestor of HEAD."
+  print -ru2 -- "Error: $first_commit is not an ancestor of HEAD."
   exit 1
 fi
 
 seconds=$(( hours * 3600 ))
 
-echo
-echo "This will rewrite history from:"
+print
+print -r -- "This will rewrite history from:"
 git log -1 --format='  %h  %ad  %s' --date=iso "$first_commit"
 
-echo "through:"
+print -r -- "through:"
 git log -1 --format='  %h  %ad  %s' --date=iso HEAD
 
-echo
-echo "All author and committer dates will be shifted ${hours} hour(s) earlier."
-echo
+print
+print -r -- "All author and committer dates will be shifted ${hours} hour(s) earlier."
+print
 
 read "answer?Continue? [y/N] "
 [[ "$answer" == [yY] ]] || exit 0
@@ -79,7 +88,7 @@ git filter-branch \
   --env-filter "$env_filter" \
   -- "$range"
 
-echo
-echo "Done."
-echo
+print
+print -r -- "Done."
+print
 git log --format='%h  %ad  %cd  %s' --date=iso "$first_commit"..HEAD 2>/dev/null || true

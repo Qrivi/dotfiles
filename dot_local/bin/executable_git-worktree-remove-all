@@ -1,0 +1,18 @@
+#!/bin/bash
+
+set -o pipefail
+
+git worktree list --porcelain -z | {
+    # Git lists the main worktree first.
+    IFS= read -r -d "" main_record || exit 1
+    main_worktree=${main_record#worktree }
+    status=0
+    while IFS= read -r -d "" record; do
+        case "$record" in
+            "worktree "*)
+                git -C "$main_worktree" worktree remove -- "${record#worktree }" || status=1
+                ;;
+        esac
+    done
+    exit "$status"
+}

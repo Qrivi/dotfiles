@@ -61,8 +61,12 @@
     insteadOf = "gh:"
 
 [alias]
-    forcepull = !git fetch origin && git reset --hard @{u}
-    current = rev-parse --abbrev-ref HEAD
+    # Fetch origin and hard-reset to the upstream, discarding local commits and changes.
+    force-pull = !git fetch origin && git reset --hard @{u}
+    # Print the current branch name (HEAD when detached).
+    current-branch = rev-parse --abbrev-ref HEAD
+	# Remove clean, unlocked linked worktrees and clear stale worktree records.
+	worktree-remove-all = !\"$HOME/.local/bin/git-worktree-remove-all\"
 
 [includeIf "gitdir/i:~/Developer/Intermut/**"]
     path = ~/.config/git/config-intermut

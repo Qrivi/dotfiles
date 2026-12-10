@@ -79,7 +79,7 @@
     "scrollbar": {
         "show": "system",
     },
-    "restore_on_startup": "last_session",
+    "restore_on_startup": "last_workspace",
     "project_panel": {
         "hide_root": true,
         "git_status_indicator": false,
@@ -102,7 +102,7 @@
     "buffer_font_family": "JetBrainsMono Nerd Font",
     "on_last_window_closed": "quit_app",
     "when_closing_with_no_tabs": "close_window",
-    "cli_default_open_behavior": "new_window",
+    "cli_default_open_behavior": "existing_window",
     "agent_servers": {
         "codex-acp": {
             "type": "registry",

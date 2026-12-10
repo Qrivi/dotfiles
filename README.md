@@ -5,7 +5,7 @@ Both platforms use Homebrew for command-line tools and age to restore encrypted
 files. Mac setup also installs desktop apps, applies macOS defaults, and
 configures the Dock and login items.
 
-## Install a new Mac
+## Set up a new Mac
 
 Before starting:
 
@@ -20,25 +20,18 @@ Run the bootstrap:
 zsh -c "$(curl -fsSL https://raw.githubusercontent.com/qrivi/dotfiles/main/assets/scripts/setup.zsh)"
 ```
 
-After setup finishes, reboot your Mac so all macOS settings take effect.
+Available profiles:
+- `macos-base`: shared shell tools and desktop applications.
+- `macos-work`: everything in `macos-base`, plus development and work tools.
+
+After setup finishes, best to reboot the Mac so all macOS settings take effect.
 
 In **System Settings → Accessibility → Read & Speak**, download **Ava (Premium)**
 for English (US) and **Claire (Enhanced)** for Dutch (Netherlands). The scripts
 save these voice selections, but the voice downloads remain manual.
 
-Available profiles:
 
-- `macos-base`: shared shell tools and desktop applications.
-- `macos-work`: everything in `macos-base`, plus development and work tools.
-
-The App Store step installs Xcode and other apps already acquired with the
-signed-in Apple Account. Color Picker, CrystalFetch, the Microsoft apps,
-OneDrive, and Sim Daltonism are limited to `macos-work`. It installs `mas`
-temporarily and removes it afterwards if it was not already present. Duolingo
-and the custom ntfy web app remain manual installs; the Dock includes them
-when present.
-
-## Set up an Ubuntu server
+## Set up an Ubuntu Server
 
 Use an interactive SSH session or console as your regular user with sudo access.
 Have the age recovery passphrase ready. The bootstrap selects the `ubuntu`
@@ -54,7 +47,6 @@ setup_script="$(curl -fsSL https://raw.githubusercontent.com/qrivi/dotfiles/main
 The bootstrap installs Zsh and sets it as your login shell after applying your
 dotfiles. Reconnect to use it on your next SSH login, or run `zsh -l` in your
 current session.
-The terminal font is configured on the machine running your SSH client.
 
 ## Encryption
 
@@ -67,9 +59,6 @@ Files with the `encrypted_` source attribute are ciphertext in Git and are
 decrypted only when chezmoi builds the target state. The additional `private_`
 attribute restricts the target file to the current user.
 
-Keep the recovery passphrase somewhere independent of this repository. Losing
-both the decrypted identity and that passphrase makes the encrypted files
-unrecoverable.
 
 ## GnuPG key maintenance
 
@@ -122,44 +111,3 @@ or revoking a key. A passphrase change does not alter the fingerprint or public
 key, but the encrypted export otherwise retains the old passphrase. A revoked
 key is deliberately kept in the export because it may still be required to
 decrypt historical data or verify old signatures.
-
-## Normal workflow
-
-Preview local changes:
-
-```zsh
-chezmoi diff
-```
-
-Apply source-state changes:
-
-```zsh
-chezmoi apply
-```
-
-A reboot is recommended after applying changes to macOS settings, since some
-preferences are cached by running apps and system processes.
-
-Pull and apply changes from the remote:
-
-```zsh
-chezmoi update
-```
-
-Open the source repository:
-
-```zsh
-chezmoi cd
-```
-
-## Managed locations
-
-```text
-$HOME
-├── .ai                 Global AI configuration for IntelliJ
-├── .config             XDG application and shell configuration
-├── .docker             Docker client configuration
-├── .gnupg              GnuPG configuration, keys, trust, and recovery data
-├── .ssh                SSH configuration and encrypted private keys
-└── .zshenv             Entry point for the XDG-based Zsh configuration
-```

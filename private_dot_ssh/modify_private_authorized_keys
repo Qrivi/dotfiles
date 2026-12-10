@@ -1,0 +1,13 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- $existing := .chezmoi.stdin -}}
+{{- $key := include "private_dot_ssh/id_ed25519.pub" | trim -}}
+{{- $fields := regexSplit "[[:blank:]]+" $key 3 -}}
+{{- /* Match the type and key data, keeping any existing options and comment. */ -}}
+{{- $pattern := printf `(?m)^[[:blank:]]*(?:[^#[:space:]][^\r\n]*[[:blank:]]+)?%s[[:blank:]]+%s(?:[[:blank:]\r]|$)` (regexQuoteMeta (index $fields 0)) (regexQuoteMeta (index $fields 1)) -}}
+{{- $existing -}}
+{{- if not (regexMatch $pattern $existing) -}}
+  {{- if and $existing (not (hasSuffix "\n" $existing)) -}}
+    {{- "\n" -}}
+  {{- end -}}
+  {{- printf "%s\n" $key -}}
+{{- end -}}

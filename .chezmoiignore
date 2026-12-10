@@ -21,6 +21,10 @@ assets/**
 .local/bin/vpn
 {{ end }}
 
+{{ if not (and (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "ubuntu")) }}
+.ssh/authorized_keys
+{{ end }}
+
 # GnuPG runtime state and machine-local databases. These patterns also guard
 # against accidentally tracking them after a future recursive `chezmoi add`.
 .gnupg/S.gpg-agent*

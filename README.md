@@ -46,6 +46,29 @@ The bootstrap installs Zsh and sets it as your login shell after applying your
 dotfiles. Reconnect to use it on your next SSH login, or run `zsh -l` in your
 current session.
 
+### Enable key-only SSH
+
+The Ubuntu profile adds the repository's `id_ed25519.pub` to your
+`~/.ssh/authorized_keys` and preserves existing entries. The Mac's
+`ubuntu-vm` alias connects to `qrivi@192.168.50.15` using the matching
+private key.
+
+With the VM running and the dotfiles applied, verify key authentication from
+your Mac in a fresh connection.
+
+```bash
+ssh -o ControlPath=none -o PreferredAuthentications=publickey ubuntu-vm
+```
+
+In that SSH session, run the hardening script. It checks the authorized key
+and effective SSH settings before reloading the service.
+
+```bash
+bash "$(chezmoi source-path)/assets/scripts/ssh-key-only.sh"
+```
+
+Keep the session open until a second key-only login succeeds.
+
 ## Encryption
 
 The age identity is stored in the repository as `key.txt.age`, encrypted with a

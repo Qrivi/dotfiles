@@ -15,9 +15,8 @@ Before starting:
 - Have the age recovery passphrase available.
 
 Run the bootstrap:
-
-```zsh
-zsh -c "$(curl -fsSL https://raw.githubusercontent.com/qrivi/dotfiles/main/assets/scripts/setup.zsh)"
+```bash
+setup_script="$(curl -fsSL https://raw.githubusercontent.com/qrivi/dotfiles/main/assets/scripts/setup.sh)" && bash -c "$setup_script"
 ```
 
 Available profiles:
@@ -38,10 +37,9 @@ Have the age recovery passphrase ready. The bootstrap selects the `ubuntu`
 profile automatically, installs system prerequisites with APT, then installs
 the CLI packages with Homebrew at `/home/linuxbrew/.linuxbrew`.
 
-Run the bootstrap from Bash.
-
+Run the bootstrap:
 ```bash
-setup_script="$(curl -fsSL https://raw.githubusercontent.com/qrivi/dotfiles/main/assets/scripts/setup.zsh)" && bash -c "$setup_script"
+setup_script="$(curl -fsSL https://raw.githubusercontent.com/qrivi/dotfiles/main/assets/scripts/setup.sh)" && bash -c "$setup_script"
 ```
 
 The bootstrap installs Zsh and sets it as your login shell after applying your

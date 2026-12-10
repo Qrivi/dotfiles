@@ -21,7 +21,7 @@ encryption = "age"
 
 [age]
 identity = "~/.config/chezmoi/key.txt"
-recipient = "age1zqtq84zmx9jz7q94rme8h2688jferynj4fkmfdzz794cnfw8kqlqf945r7"
+recipient = {{ include "assets/age/recipient.txt" | trim | quote }}
 
 [data]
 profile = {{ $profile | quote }}

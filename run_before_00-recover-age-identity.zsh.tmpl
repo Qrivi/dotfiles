@@ -1,0 +1,46 @@
+#!/usr/bin/env zsh
+
+set -euo pipefail
+umask 077
+
+readonly AGE_IDENTITY={{ joinPath .chezmoi.homeDir ".config" "chezmoi" "key.txt" | quote }}
+readonly AGE_RECIPIENT={{ include "assets/age/recipient.txt" | trim | quote }}
+readonly ENCRYPTED_AGE_IDENTITY={{ joinPath .chezmoi.sourceDir "key.txt.age" | quote }}
+
+has_current_identity() {
+  [[ -s "$1" ]] && age-keygen -y "$1" | grep -Fx "$AGE_RECIPIENT" >/dev/null
+}
+
+if has_current_identity "$AGE_IDENTITY"; then
+  exit 0
+fi
+
+mkdir -p "${AGE_IDENTITY:h}"
+recovery_dir=$(mktemp -d "${AGE_IDENTITY:h}/.age-recovery.XXXXXX")
+trap 'rm -rf -- "$recovery_dir"' EXIT
+
+recovered_identity="$recovery_dir/key.txt"
+chezmoi age decrypt --passphrase --output "$recovered_identity" "$ENCRYPTED_AGE_IDENTITY"
+if ! has_current_identity "$recovered_identity"; then
+  print -u2 'Could not verify the recovered identity. Check that the recovery bundle matches the configured recipient and that age 1.3.0 or later is installed.'
+  exit 1
+fi
+
+if has_current_identity "$AGE_IDENTITY"; then
+  exit 0
+fi
+
+if [[ -s "$AGE_IDENTITY" ]]; then
+  # Retain the previous identity for older revisions of the encrypted files.
+  merged_identity="$recovery_dir/merged.txt"
+  {
+    cat "$AGE_IDENTITY"
+    printf '\n'
+    cat "$recovered_identity"
+  } > "$merged_identity"
+  has_current_identity "$merged_identity"
+  recovered_identity="$merged_identity"
+fi
+
+chmod 600 "$recovered_identity"
+mv -f -- "$recovered_identity" "$AGE_IDENTITY"

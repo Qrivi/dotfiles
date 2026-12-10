@@ -71,10 +71,16 @@ Keep the session open until a second key-only login succeeds.
 
 ## Encryption
 
-The age identity is stored in the repository as `key.txt.age`, encrypted with a
-recovery passphrase. On the first apply, it is decrypted to
-`~/.config/chezmoi/key.txt` with mode `0600`. Later chezmoi operations use that
-identity without asking for the recovery passphrase again.
+This checkout uses age's hybrid ML-KEM-768 and X25519 recipient. It requires
+age 1.3.0 or later and chezmoi 2.72.1 or later.
+
+On a fresh install, setup prompts for the recovery passphrase and restores the
+identity from `key.txt.age` to `~/.config/chezmoi/key.txt` with mode `0600`.
+On an existing Mac or Ubuntu install, run `chezmoi update --init` once to load
+the new recipient. Enter the same recovery passphrase when prompted. Chezmoi
+adds the new identity to the local key file and keeps the previous identity so
+you can still decrypt older revisions. Subsequent applies reuse the local key
+file. If it is lost, the next full apply prompts for recovery again.
 
 Files with the `encrypted_` source attribute are ciphertext in Git and are
 decrypted only when chezmoi builds the target state. The additional `private_`

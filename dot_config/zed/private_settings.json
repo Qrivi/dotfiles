@@ -118,7 +118,7 @@
     "buffer_font_size": 12.0,
     "theme": {
         "mode": "system",
-        "light": "One Light",
-        "dark": "Material Theme Darker",
+        "light": "Material Qrivi Light",
+        "dark": "Material Qrivi Dark",
     },
 }

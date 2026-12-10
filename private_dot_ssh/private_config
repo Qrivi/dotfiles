@@ -20,6 +20,13 @@ Host nas
     IdentityFile ~/.ssh/id_ed25519
     IdentitiesOnly yes
 
+Host ubuntu-vm
+    HostName 192.168.50.15
+    HostKeyAlias ubuntu-vm
+    User qrivi
+    IdentityFile ~/.ssh/id_ed25519
+    IdentitiesOnly yes
+
 Host srgnas
     HostName dewilde.diskstation.me
     User qrivi

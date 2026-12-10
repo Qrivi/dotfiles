@@ -4,6 +4,7 @@
   ],
   "trustedcasks": [
     "codeforreal1/tap/compresso",
+    "fif7y/tap/dimble",
     "flewgg/tap/unfold",
     "jithin-sabu/tap/purge",
     "nahive/spotify-notify/spotify-notify",

@@ -23,5 +23,7 @@ if [[ "$port" != <0-65535> ]]; then
   exit 2
 fi
 
-open "http://localhost:$port"
+if [[ "$OSTYPE" == darwin* ]]; then
+  open "http://localhost:$port"
+fi
 python3 -m http.server "$port"

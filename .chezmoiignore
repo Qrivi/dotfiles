@@ -4,6 +4,23 @@ key.txt.age
 assets
 assets/**
 
+{{ if eq .chezmoi.os "linux" }}
+.ai
+.config/ghostty
+.config/mactop
+.config/zed
+.local/bin/appversion
+.local/bin/bttcli
+.local/bin/cling
+.local/bin/codex
+.local/bin/displays
+.local/bin/notify
+.local/bin/omlx
+.local/bin/speakerswitch
+.local/bin/vorssaintawake
+.local/bin/vpn
+{{ end }}
+
 # GnuPG runtime state and machine-local databases. These patterns also guard
 # against accidentally tracking them after a future recursive `chezmoi add`.
 .gnupg/S.gpg-agent*

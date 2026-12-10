@@ -10,6 +10,12 @@ source {{ joinPath .chezmoi.sourceDir "assets/scripts/helpers.zsh" | quote }}
 
 step "Import GnuPG keys and owner trust"
 
+{{ if eq .chezmoi.os "linux" -}}
+if [[ -t 0 ]]; then
+  export GPG_TTY="$(tty)"
+fi
+
+{{ end -}}
 # Decrypt directly into GnuPG. No plaintext export is written to disk.
 chezmoi decrypt {{ joinPath .chezmoi.sourceDir "assets/gnupg/secret-keys.asc.age" | quote }} \
   | gpg --batch --import

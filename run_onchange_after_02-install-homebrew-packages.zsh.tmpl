@@ -5,13 +5,13 @@ source {{ joinPath .chezmoi.sourceDir "assets/scripts/helpers.zsh" | quote }}
 
 step "Install Homebrew packages"
 
-# Install formulae
+# Install command-line packages and the macOS terminal font.
 brew bundle --file=/dev/stdin <<EOF
-cask "font-jetbrains-mono-nerd-font"
-
 {{- if eq .chezmoi.os "darwin" }}
+cask "font-jetbrains-mono-nerd-font"
 brew "dockutil"
 brew "mactop"
+brew "qrivi/tap/audioctl", trusted: true
 
 brew "nano"
 brew "nmap"
@@ -21,7 +21,11 @@ brew "btop"
 {{- end }}
 
 # Terminal enhancements
+{{- if eq .chezmoi.os "darwin" }}
 brew "atuin", restart_service: :changed
+{{- else }}
+brew "atuin"
+{{- end }}
 brew "age"
 brew "bat"
 brew "chezmoi"
@@ -41,7 +45,6 @@ brew "wget"
 brew "yazi"
 brew "zoxide"
 brew "nikolaeu/numi/numi-cli", trusted: true
-brew "qrivi/tap/audioctl", trusted: true
 
 # Programming
 brew "gh"

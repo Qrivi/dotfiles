@@ -3,7 +3,7 @@
 # --- Homebrew ---
 
 [[ -x "$HOMEBREW_PREFIX/bin/brew" ]] && \
-  eval "$("$HOMEBREW_PREFIX/bin/brew" shellenv)"
+  eval "$("$HOMEBREW_PREFIX/bin/brew" shellenv zsh)"
 
 # --- OrbStack ---
 

@@ -1,9 +1,9 @@
 # dotfiles
 
-Personal macOS configuration managed with [chezmoi](https://www.chezmoi.io/).
-It installs command-line tools and applications with Homebrew and the Mac App
-Store, applies macOS defaults, configures the Dock and login items, and restores
-encrypted files with age.
+Personal macOS and Ubuntu configuration managed with [chezmoi](https://www.chezmoi.io/).
+Both platforms use Homebrew for command-line tools and age to restore encrypted
+files. Mac setup also installs desktop apps, applies macOS defaults, and
+configures the Dock and login items.
 
 ## Install a new Mac
 
@@ -38,6 +38,24 @@ temporarily and removes it afterwards if it was not already present. Duolingo
 and the custom ntfy web app remain manual installs; the Dock includes them
 when present.
 
+## Set up an Ubuntu server
+
+Use an interactive SSH session or console as your regular user with sudo access.
+Have the age recovery passphrase ready. The bootstrap selects the `ubuntu`
+profile automatically, installs system prerequisites with APT, then installs
+the CLI packages with Homebrew at `/home/linuxbrew/.linuxbrew`.
+
+Run the bootstrap from Bash.
+
+```bash
+setup_script="$(curl -fsSL https://raw.githubusercontent.com/qrivi/dotfiles/main/assets/scripts/setup.zsh)" && bash -c "$setup_script"
+```
+
+The bootstrap installs Zsh and sets it as your login shell after applying your
+dotfiles. Reconnect to use it on your next SSH login, or run `zsh -l` in your
+current session.
+The terminal font is configured on the machine running your SSH client.
+
 ## Encryption
 
 The age identity is stored in the repository as `key.txt.age`, encrypted with a
@@ -55,10 +73,12 @@ unrecoverable.
 
 ## GnuPG key maintenance
 
-Chezmoi manages the GnuPG configuration, age-encrypted secret-key and
-ownertrust exports, and age-encrypted revocation certificates. On a new Mac,
-the `run_onchange_after_05-import-gnupg-keys.zsh.tmpl` script imports the key
-exports after GPG Suite has been installed.
+Chezmoi restores the encrypted SSH keys, shell secrets, and Maven settings on
+both platforms. It also imports the GnuPG secret-key and ownertrust exports and
+restores the age-encrypted revocation certificates. The
+`run_onchange_after_20-import-gnupg-keys.zsh.tmpl` script runs after package
+installation. macOS uses GPG Suite and Ubuntu uses APT's GnuPG and terminal
+pinentry.
 
 After creating a new GPG key, first find its full primary-key fingerprint:
 

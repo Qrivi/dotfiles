@@ -102,10 +102,3 @@ if [[ "$OSTYPE" == darwin* ]]; then
 elif [[ "$OSTYPE" == linux* ]]; then
   export PATH="/opt/intellij-idea/bin:$PATH"
 fi
-
-# --- Herdr ---
-
-# if [[ -z "$HERDR_ENV" ]] && command -v herdr &>/dev/null; then
-#   # exec herdr # replace zsh process
-#   herdr
-# fi

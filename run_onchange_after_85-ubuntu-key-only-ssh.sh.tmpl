@@ -1,0 +1,105 @@
+{{- if and (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "ubuntu") -}}
+#!/bin/bash
+
+set -euo pipefail
+
+if (( EUID == 0 )); then
+  printf '%s\n' 'Apply the Ubuntu dotfiles as your regular user with sudo access.' >&2
+  exit 1
+fi
+
+# SSH policy: {{ include "assets/ssh/00-chezmoi-key-only.conf" | sha256sum }}
+# Authorized key: {{ include "private_dot_ssh/id_ed25519.pub" | sha256sum }}
+source_dir={{ .chezmoi.sourceDir | quote }}
+config_name=00-chezmoi-key-only.conf
+snippet="$source_dir/assets/ssh/$config_name"
+destination="/etc/ssh/sshd_config.d/$config_name"
+login_user=$(id -un)
+fingerprint=$(ssh-keygen -lf "$source_dir/private_dot_ssh/id_ed25519.pub" | awk 'NR == 1 {print $2}')
+
+if [[ ! -s "$HOME/.ssh/authorized_keys" ]] ||
+   ! ssh-keygen -lf "$HOME/.ssh/authorized_keys" |
+     awk -v fingerprint="$fingerprint" '$2 == fingerprint { found = 1 } END { exit !found }'; then
+  printf '%s\n' 'The managed SSH key is missing from authorized_keys.' >&2
+  exit 1
+fi
+
+if [[ ! -x /usr/sbin/sshd ]]; then
+  printf '%s\n' 'Install openssh-server before applying the Ubuntu SSH policy.' >&2
+  exit 1
+fi
+
+# Prefer the server address and port of the current SSH session.
+client_address=
+if [[ -n "${SSH_CONNECTION:-}" ]]; then
+  read -r client_address _ server_address server_port <<<"$SSH_CONNECTION"
+else
+  server_address=localhost
+  effective=$(sudo /usr/sbin/sshd -T)
+  server_port=$(awk '$1 == "port" { print $2; exit }' <<<"$effective")
+fi
+
+known_hosts=$(mktemp)
+staged_config=
+rollback=0
+reload_started=0
+cleanup() {
+  rm -f -- "$known_hosts"
+  if (( rollback )); then
+    sudo rm -f -- "$destination"
+    if (( reload_started )); then
+      sudo systemctl reload ssh.service
+    fi
+  fi
+  if [[ -n "$staged_config" ]]; then
+    sudo rm -f -- "$staged_config"
+  fi
+}
+trap cleanup EXIT
+
+# Pin the server's own host keys and test the restored login key.
+awk 'NF >= 2 { print "localhost", $1, $2 }' /etc/ssh/ssh_host_*_key.pub > "$known_hosts"
+if ! /usr/bin/ssh -nT -F /dev/null \
+  -o ConnectTimeout=5 -o HostKeyAlias=localhost -o StrictHostKeyChecking=yes \
+  -o "UserKnownHostsFile=$known_hosts" -o GlobalKnownHostsFile=/dev/null \
+  -o PreferredAuthentications=publickey -o IdentitiesOnly=yes -o IdentityAgent=none \
+  -i "$HOME/.ssh/id_ed25519" -l "$login_user" -p "$server_port" \
+  -- "$server_address" /usr/bin/true; then
+  printf '%s\n' 'SSH hardening stopped because login with ~/.ssh/id_ed25519 failed.' >&2
+  exit 1
+fi
+
+check_authentication() {
+  local effective
+  effective=$(sudo /usr/sbin/sshd -T "$@")
+  if ! grep -Fxq 'pubkeyauthentication yes' <<<"$effective" ||
+     ! grep -Fxq 'passwordauthentication no' <<<"$effective" ||
+     ! grep -Fxq 'kbdinteractiveauthentication no' <<<"$effective"; then
+    printf '%s\n' 'An existing SSH setting overrides the key-only policy.' >&2
+    return 1
+  fi
+}
+
+if sudo test -e "$destination"; then
+  if ! sudo cmp -s -- "$snippet" "$destination"; then
+    printf 'An existing SSH configuration occupies %s.\n' "$destination" >&2
+    exit 1
+  fi
+else
+  staged_config=$(sudo mktemp "$destination.XXXXXX")
+  sudo install -m 0644 -- "$snippet" "$staged_config"
+  sudo ln -T -- "$staged_config" "$destination"
+  rollback=1
+fi
+
+sudo /usr/sbin/sshd -t
+check_authentication
+if [[ -n "$client_address" ]]; then
+  check_authentication -C "user=$login_user,host=$client_address,addr=$client_address,laddr=$server_address,lport=$server_port"
+fi
+
+reload_started=1
+sudo systemctl reload ssh.service
+rollback=0
+printf '%s\n' 'SSH now accepts public keys with password and keyboard-interactive logins disabled.'
+{{ end -}}

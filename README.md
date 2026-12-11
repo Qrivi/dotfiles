@@ -48,28 +48,16 @@ dotfiles. Once Zsh is your login shell, setup removes `~/.bashrc`,
 the login shell get the same cleanup on their next apply. Reconnect to use Zsh
 on your next SSH login, or run `zsh -l` in your current session.
 
-### Enable key-only SSH
+### Key-only SSH
 
 The Ubuntu profile adds the repository's `id_ed25519.pub` to your
 `~/.ssh/authorized_keys` and preserves existing entries. The Mac's
 `ubuntu-vm` alias connects to `qrivi@192.168.50.15` using the matching
 private key.
 
-With the VM running and the dotfiles applied, verify key authentication from
-your Mac in a fresh connection.
-
-```bash
-ssh -o ControlPath=none -o PreferredAuthentications=publickey ubuntu-vm
-```
-
-In that SSH session, run the hardening script. It checks the authorized key
-and effective SSH settings before reloading the service.
-
-```bash
-bash "$(chezmoi source-path)/assets/scripts/ssh-key-only.sh"
-```
-
-Keep the session open until a second key-only login succeeds.
+After chezmoi restores the keys, the Ubuntu hook verifies a login with the
+restored key before disabling password and keyboard-interactive authentication.
+It validates the effective SSH settings before reloading the service.
 
 ## Encryption
 

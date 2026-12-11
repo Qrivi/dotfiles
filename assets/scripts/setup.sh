@@ -102,7 +102,7 @@ else
   sudo apt-get update
   sudo apt-get install -y --no-install-recommends \
     build-essential ca-certificates curl file git gnupg lsof nano openssh-client \
-    pinentry-curses procps python3 zsh
+    openssh-server pinentry-curses procps python3 zsh
 fi
 
 setup_homebrew

@@ -43,8 +43,10 @@ setup_script="$(curl -fsSL https://raw.githubusercontent.com/qrivi/dotfiles/main
 ```
 
 The bootstrap installs Zsh and sets it as your login shell after applying your
-dotfiles. Reconnect to use it on your next SSH login, or run `zsh -l` in your
-current session.
+dotfiles. Once Zsh is your login shell, setup removes `~/.bashrc`,
+`~/.bash_logout`, and `~/.bash_history`. Existing Ubuntu installs with Zsh as
+the login shell get the same cleanup on their next apply. Reconnect to use Zsh
+on your next SSH login, or run `zsh -l` in your current session.
 
 ### Enable key-only SSH
 

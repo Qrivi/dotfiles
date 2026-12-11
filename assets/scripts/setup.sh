@@ -124,5 +124,9 @@ else
     printf '\n==> Setting Zsh as your login shell...\n'
     sudo chsh -s /usr/bin/zsh "$login_user"
   fi
+  # On a fresh install, the cleanup hook runs before the login shell changes.
+  cleanup_hook="$(chezmoi source-path)/run_once_after_95-cleanup-ubuntu-bash-files.sh.tmpl"
+  cleanup_script=$(chezmoi execute-template < "$cleanup_hook")
+  /bin/bash -c "$cleanup_script"
   printf '\nSetup complete. Zsh is your login shell. Reconnect or run zsh -l to use it now.\n'
 fi

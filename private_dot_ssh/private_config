@@ -20,9 +20,9 @@ Host nas
     IdentityFile ~/.ssh/id_ed25519
     IdentitiesOnly yes
 
-Host ubuntu-vm
+Host UBU26V ubu26v
     HostName 192.168.50.15
-    HostKeyAlias ubuntu-vm
+    HostKeyAlias ubu26v
     User qrivi
     IdentityFile ~/.ssh/id_ed25519
     IdentitiesOnly yes

@@ -21,6 +21,15 @@ assets/**
 .local/bin/vpn
 {{ end }}
 
+# Only sync personal Codex instructions and explicitly selected skills.
+# Keep their parent directories traversable during a recursive add.
+.codex/**
+!.codex
+!.codex/AGENTS.md
+!.codex/skills
+!.codex/skills/jira-ticket-writing
+!.codex/skills/jira-ticket-writing/SKILL.md
+
 # GnuPG runtime state and machine-local databases. These patterns also guard
 # against accidentally tracking them after a future recursive `chezmoi add`.
 .gnupg/S.gpg-agent*

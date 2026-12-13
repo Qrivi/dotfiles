@@ -1,0 +1,10 @@
+#!/usr/bin/env zsh
+
+set -euo pipefail
+source {{ joinPath .chezmoi.sourceDir "assets/scripts/helpers.zsh" | quote }}
+
+step "Configure RTK for Codex"
+
+# Keep RTK's @./RTK.md reference in AGENTS.md portable across home directories.
+cd "$HOME/.codex"
+CODEX_HOME=. rtk init --global --codex

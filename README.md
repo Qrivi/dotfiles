@@ -50,10 +50,7 @@ on your next SSH login, or run `zsh -l` in your current session.
 
 ### Key-only SSH
 
-The Ubuntu profile adds the repository's `id_ed25519.pub` to your
-`~/.ssh/authorized_keys` and preserves existing entries. The Mac's
-`ubuntu-vm` alias connects to `qrivi@192.168.50.15` using the matching
-private key.
+Chezmoi manages the entire `~/.ssh/authorized_keys` file on macOS and Ubuntu.
 
 After chezmoi restores the keys, the Ubuntu hook verifies a login with the
 restored key before disabling password and keyboard-interactive authentication.

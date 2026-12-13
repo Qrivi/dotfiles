@@ -19,6 +19,11 @@ export PATH="$HOME/.local/bin:$PATH"
 if [[ "$OSTYPE" == darwin* ]]; then
   # Stops Apple Terminal from creating .zsh_sessions in .config/zsh
   export SHELL_SESSIONS_DISABLE=1
+elif [[ "$OSTYPE" == linux* ]]; then
+  # Use systemd's OpenSSH agent without overriding an existing or forwarded agent.
+  if [[ -z "${SSH_AUTH_SOCK:-}" && -n "${XDG_RUNTIME_DIR:-}" && -S "$XDG_RUNTIME_DIR/openssh_agent" ]]; then
+    export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/openssh_agent"
+  fi
 fi
 
 # --- Homebrew ---

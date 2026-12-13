@@ -39,6 +39,7 @@
     },
     "terminal": {
         "button": true,
+        "minimum_contrast": 0,
     },
     "status_bar": {
         "show_active_file": false,

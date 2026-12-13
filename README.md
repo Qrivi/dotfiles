@@ -5,6 +5,14 @@ Both platforms use Homebrew for command-line tools and age to restore encrypted
 files. Mac setup also installs desktop apps, applies macOS defaults, and
 configures the Dock and login items.
 
+On both platforms, `chezmoi init` asks for a hostname once per machine. Press
+Enter to keep the current name. If you choose a new name, the next apply sets
+the Mac's Bonjour name (`LocalHostName`) or the Ubuntu system hostname. The
+Mac's display name stays unchanged. On Ubuntu, a matching `127.0.1.1` entry in
+`/etc/hosts` follows the rename.
+
+To revisit the setup prompts, run `chezmoi init --prompt --apply`.
+
 ## Set up a new Mac
 
 Before starting:

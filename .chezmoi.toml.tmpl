@@ -1,4 +1,5 @@
 {{- $profile := "ubuntu" -}}
+{{- $currentHostname := "" -}}
 {{- if eq .chezmoi.os "darwin" -}}
   {{- $profilePrompt := "Select machine profile (press 1 or 2)" -}}
   {{- $profileChoices := list "1: macos-base" "2: macos-work" -}}
@@ -13,8 +14,26 @@
     {{- fail (printf "invalid machine profile %q" $profileChoice) -}}
   {{- end -}}
   {{- $profile = index $profiles $profileChoice -}}
-{{- else if not (and (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "ubuntu")) -}}
+  {{- $currentHostname = output "scutil" "--get" "LocalHostName" | trim -}}
+{{- else if and (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "ubuntu") -}}
+  {{- $currentHostname = output "hostname" | trim -}}
+{{- else -}}
   {{- fail "This configuration supports macOS and Ubuntu." -}}
+{{- end -}}
+
+{{- $hostname := promptStringOnce . "hostname" "Hostname" $currentHostname | trim -}}
+{{- if ne $hostname $currentHostname -}}
+  {{- if and (eq .chezmoi.os "darwin") (contains "." $hostname) -}}
+    {{- fail "Enter a local hostname without a domain or .local suffix." -}}
+  {{- end -}}
+  {{- if gt (len $hostname) 64 -}}
+    {{- fail "The hostname cannot exceed 64 characters." -}}
+  {{- end -}}
+  {{- range splitList "." $hostname -}}
+    {{- if not (regexMatch "^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$" .) -}}
+      {{- fail (printf "Invalid hostname %q. Each label must have 1–63 letters, digits or hyphens and cannot start or end with a hyphen." $hostname) -}}
+    {{- end -}}
+  {{- end -}}
 {{- end -}}
 
 encryption = "age"
@@ -25,3 +44,4 @@ recipient = {{ include "assets/age/recipient.txt" | trim | quote }}
 
 [data]
 profile = {{ $profile | quote }}
+hostname = {{ $hostname | quote }}

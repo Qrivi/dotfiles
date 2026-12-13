@@ -1,0 +1,33 @@
+{{- with get . "hostname" -}}
+#!/usr/bin/env zsh
+
+set -euo pipefail
+source {{ joinPath $.chezmoi.sourceDir "assets/scripts/helpers.zsh" | quote }}
+
+readonly desired_hostname={{ . | shellQuote }}
+{{ if eq $.chezmoi.os "darwin" -}}
+current_hostname=$(scutil --get LocalHostName)
+{{ else -}}
+current_hostname=$(hostname)
+{{ end -}}
+if [[ "$desired_hostname" == "$current_hostname" ]]; then
+  exit 0
+fi
+
+step "Set hostname to $desired_hostname"
+{{ if eq $.chezmoi.os "darwin" -}}
+sudo scutil --set LocalHostName "$desired_hostname"
+{{ else -}}
+sudo hostnamectl hostname "$desired_hostname"
+
+# Keep Ubuntu's local lookup working if the old name is mapped on loopback.
+if [[ "$current_hostname" =~ ^[a-zA-Z0-9.-]+$ ]]; then
+  entry="^([[:blank:]]*127\.0\.1\.1[[:blank:]]+)${current_hostname//./\\.}([[:blank:]]|$)"
+  if grep -Eq "$entry" /etc/hosts; then
+    new_hostname=$(hostname)
+    sudo sed -Ei "s/$entry/\\1$new_hostname\\2/" /etc/hosts
+  fi
+fi
+{{ end -}}
+success "Done"
+{{ end -}}

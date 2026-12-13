@@ -51,6 +51,7 @@ source "$ZDOTDIR/prompt.zsh"
 
 source "$ZDOTDIR/plugins.zsh"
 source "$ZDOTDIR/bindings.zsh"
+source "$ZDOTDIR/checks.zsh"
 
 # --- yazi file manager ---
 

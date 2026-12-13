@@ -13,30 +13,12 @@ _zplugin_load() {
   source "${plugin_path}/${2}.plugin.zsh"
 }
 
-_zplugin_maybe_update() {
-  local stamp="$XDG_STATE_HOME/zsh/plugins-update-check"
-  local now="$(date +%s)"
-  local interval=$((30 * 24 * 60 * 60))
-
-  if [[ ! -f "$stamp" ]] || (( now - $(<"$stamp") >= interval )); then
-    printf 'Zsh plugins have not been checked for updates in 30 days. Update now? [y/N] '
-
-    if read -q; then
-      print
-      zplugin-update
-    else
-      print
-    fi
-
-    mkdir -p "${stamp:h}"
-    print "$now" > "$stamp"
-  fi
-}
-
 zplugin-update() {
   local dir
-  for dir in "${ZPLUGINDIR}"/*/; do
-    printf "\nUpdating ${dir:t}...\n"
+  (( $# )) || set -- "$ZPLUGINDIR"/*(N/)
+  for dir in "$@"; do
+    [[ -e "$dir/.git" ]] || continue
+    printf '\nUpdating %s...\n' "${dir:t}"
     git -C "$dir" pull --ff-only
   done
 }
@@ -50,5 +32,3 @@ _zplugin_load zdharma-continuum fast-syntax-highlighting
 # zsh-ai
 source "$ZDOTDIR/zsh-ai.zsh"
 _zplugin_load matheusml zsh-ai
-
-[[ -t 0 ]] && _zplugin_maybe_update

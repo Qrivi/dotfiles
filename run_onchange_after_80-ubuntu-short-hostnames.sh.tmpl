@@ -1,0 +1,14 @@
+{{- if and (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "ubuntu") -}}
+#!/bin/bash
+
+set -euo pipefail
+
+if systemctl is-active --quiet systemd-resolved.service; then
+  sudo mkdir -p /etc/systemd/resolved.conf.d
+  sudo tee /etc/systemd/resolved.conf.d/80-chezmoi-short-hostnames.conf >/dev/null <<'EOF'
+[Resolve]
+ResolveUnicastSingleLabel=yes
+EOF
+  sudo systemctl reload-or-restart systemd-resolved.service
+fi
+{{ end -}}

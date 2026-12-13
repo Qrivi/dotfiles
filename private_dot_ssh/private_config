@@ -8,15 +8,15 @@ Include ~/.orbstack/ssh/config
 # Personal
 # ----------------------------------------- #
 
-Host tandem
-    HostName 159.69.222.46
-    User root
+Host MBP21 mbp21
+    HostName mbp21
+    User qrivi
     IdentityFile ~/.ssh/id_ed25519
     IdentitiesOnly yes
 
-Host nas
-    HostName truenas.local.qrivi.dev
-    User truenas_admin
+Host MBN26 mbn26
+    HostName mbn26
+    User qrivi
     IdentityFile ~/.ssh/id_ed25519
     IdentitiesOnly yes
 
@@ -28,7 +28,13 @@ Host UBU26V ubu26v
     IdentitiesOnly yes
     SetEnv TERM=xterm-256color
 
-Host srgnas
+Host NAS nas
+    HostName truenas.local.qrivi.dev
+    User truenas_admin
+    IdentityFile ~/.ssh/id_ed25519
+    IdentitiesOnly yes
+
+Host SRGNAS srgnas
     HostName dewilde.diskstation.me
     User qrivi
     IdentityFile ~/.ssh/id_ed25519
@@ -37,6 +43,12 @@ Host srgnas
 # ----------------------------------------- #
 # Work
 # ----------------------------------------- #
+
+Host tandem
+    HostName 159.69.222.46
+    User root
+    IdentityFile ~/.ssh/id_ed25519
+    IdentitiesOnly yes
 
 Host kubik-production
     HostName 142.132.167.243

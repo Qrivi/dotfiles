@@ -56,6 +56,15 @@ dotfiles. Once Zsh is your login shell, setup removes `~/.bashrc`,
 the login shell get the same cleanup on their next apply. Reconnect to use Zsh
 on your next SSH login, or run `zsh -l` in your current session.
 
+### Short hostnames
+
+The `mbp21` and `mbn26` SSH aliases use the names registered with the home
+router. On Ubuntu, the hook sets `ResolveUnicastSingleLabel=yes` when
+`systemd-resolved` is active. This lets all applications send short names
+to the configured DNS servers, including any public or VPN resolvers.
+
+On macOS, if a VPN takes over DNS, use `ssh qrivi@mbn26.local` on the same LAN.
+
 ### Key-only SSH
 
 Chezmoi manages the entire `~/.ssh/authorized_keys` file on macOS and Ubuntu.

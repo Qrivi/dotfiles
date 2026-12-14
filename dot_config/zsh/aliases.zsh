@@ -29,12 +29,6 @@ compdef eza=ls
 
 # --- Tools ---
 
-if [[ "$OSTYPE" == darwin* ]]; then
-  alias brewstart='brew update; brew upgrade; brew autoremove; echo; brew cleanup; killall BetterTouchTool; sleep 2; open -a BetterTouchTool'
-else
-  alias brewstart='brew update; brew upgrade; brew autoremove; echo; brew cleanup'
-fi
-
 alias diff='diff --color=auto'
 alias df='df -h'
 alias tree='eza --tree --icons --git'

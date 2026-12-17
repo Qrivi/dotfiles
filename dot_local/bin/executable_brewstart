@@ -68,30 +68,38 @@ confirm() {
 
 # brew update is the only command that reports newly added packages.
 new_rows() {
-  local kind="$1" entries metadata
+  local kind="$1" title="$2" entries package metadata="$work_dir/new-$1.json"
   local -a names
-  entries=$(awk -v heading="$2" '
-    /^==> / { in_section = ($0 == heading); next }
-    /^$/ { in_section = 0 }
+  entries=$(awk -v heading="==> ${title:l}" '
+    /^==> / { in_section = (tolower($0) == heading); next }
+    /^(Warning|Error|fatal):|^$/ { in_section = 0 }
     in_section { print }
   ' "$work_dir/update")
   [[ -n "$entries" ]] || return 0
   names=(${(f)entries})
   names=("${names[@]%%:*}")
-  # A formula or cask may have moved taps since the update report was built.
-  metadata=$(brew info --json=v2 "--$kind" -- "${names[@]}" 2>/dev/null) || metadata='{}'
-  jq -Rr --arg kind "$kind" --argjson metadata "$metadata" '
-    ($metadata.formulae // [] | INDEX(.full_name)) as $formulae
-    | ($metadata.casks // [] | INDEX(.token)) as $casks
+  # A missing package can make the batch lookup fail. Keep the metadata for the rest.
+  if ! brew info --json=v2 "--$kind" -- "${names[@]}" > "$metadata" 2>/dev/null; then
+    : > "$metadata"
+    for package in "${names[@]}"; do
+      if brew info --json=v2 "--$kind" -- "$package" > "$work_dir/package-info" 2>/dev/null; then
+        cat "$work_dir/package-info" >> "$metadata"
+      fi
+    done
+  fi
+  print -r -- "$title"
+  jq -Rr --arg kind "$kind" --slurpfile metadata "$metadata" '
+    ([$metadata[].formulae[]?] | INDEX(.full_name)) as $formulae
+    | ([$metadata[].casks[]?] | INDEX(.token)) as $casks
     | capture("^(?<name>[^:]+)(: (?<desc>.*))?$")
     | . as $row
     | ($formulae[$row.name] // $casks[$row.name]) as $package
-    | [ $kind, .name, "",
+    | [ .name, "",
         (if $kind == "cask" then $package.version
          else (($package.versions.stable // $package.versions.head) as $version
                | if $version and ($package.revision // 0) > 0 then "\($version)_\($package.revision)" else $version end)
          end // "-"),
-        (.desc // $package.desc // "-"), "" ]
+        ($package.desc // .desc // "-"), "" ]
     | @tsv
   ' <<< "$entries"
 }
@@ -100,50 +108,66 @@ outdated_rows() {
   jq -r --slurpfile installed "$work_dir/before" '
     ($installed[0].formulae | INDEX(.full_name)) as $formulae
     | ($installed[0].casks | INDEX(.token)) as $casks
-    | def row($kind; $packages):
-        [ $kind, .name, (.installed_versions | join(", ")), .current_version,
-          ($packages[.name].desc // "-"), (if .pinned then " [pinned]" else "" end) ] | @tsv;
-    (.formulae[] | row("formula"; $formulae)), (.casks[] | row("cask"; $casks))
+    | def table($title; $packages):
+        if length > 0 then
+          $title,
+          (.[] | [ .name, (.installed_versions | join(", ")), .current_version,
+                   ($packages[.name].desc // "-"), (if .pinned then " [pinned]" else "" end) ] | @tsv)
+        else empty end;
+    (.formulae | table("Outdated formulae"; $formulae)), (.casks | table("Outdated casks"; $casks))
   ' "$work_dir/outdated"
 }
 
+update_notices() {
+  awk '
+    /^==> (New|Outdated) (Formulae|Casks)$/ { packages = 1; next }
+    /^==> |^(Warning|Error|fatal):|^$/ { packages = 0 }
+    packages { next }
+    /^==> (Updating Homebrew|Updated Homebrew from )/ || /^Updated [0-9]+ taps? \(/ { next }
+    /^Already up-to-date\.$/ || /^You have .*outdated .*installed\.$/ { next }
+    /^You can upgrade .* with brew upgrade$/ || /^or list .* with brew outdated\.$/ { next }
+    NF
+  ' "$work_dir/update" >&2
+}
+
 package_tables() {
-  # Measure both sections together so the description starts in the same column.
+  local bold='' muted='' reset=''
+  if [[ -t 1 && "${TERM:-dumb}" != dumb && -z "${NO_COLOR:-}" && -z "${HOMEBREW_NO_COLOR:-}" ]]; then
+    bold=$'\e[1m'
+    muted=$'\e[2m'
+    reset=$'\e[0m'
+  fi
+
+  # Measure all sections together so their column starts line up.
   {
-    if [[ -n "$1" ]]; then
-      print -rl -- 'New packages' "$1"
-    fi
-    if [[ -n "$2" ]]; then
-      print -rl -- 'Outdated packages' "$2"
-    fi
-  } | awk -F '\t' '
+    [[ -z "$1" ]] || print -r -- "$1"
+    [[ -z "$2" ]] || print -r -- "$2"
+  } | awk -F '\t' -v bold="$bold" -v muted="$muted" -v reset="$reset" '
     function shorten(value, limit,    tail) {
       if (length(value) <= limit) return value
       tail = 6
       return substr(value, 1, limit - tail - 3) "..." substr(value, length(value) - tail + 1)
     }
-    function row(kind, name, version, desc) {
-      printf "%-*s  %-*s  %-*s  %s\n", type_width, kind, name_width, name, version_width, version, desc
+    function row(name, version, desc, name_style, detail_style) {
+      printf "%s%-*s  %s%-*s  %s%s\n", name_style, name_width, name, detail_style, version_width, version, desc, reset
     }
-    BEGIN { type_width = 4; name_width = 4; version_width = 7; version_limit = 28 }
+    BEGIN { name_width = 4; version_width = 7; version_limit = 28 }
     NF == 1 { heading[NR] = $1; next }
     {
-      kind[NR] = $1
-      name[NR] = $2
-      version[NR] = shorten($4, version_limit)
-      desc[NR] = $5
-      if ($3 != "") {
-        pair_limit = version_limit - 2 - length($6)
-        version[NR] = shorten($3, pair_limit)
-        available = "(" shorten($4, pair_limit) ")" $6
+      name[NR] = $1
+      version[NR] = shorten($3, version_limit)
+      desc[NR] = $4
+      if ($2 != "") {
+        pair_limit = version_limit - 2 - length($5)
+        version[NR] = shorten($2, pair_limit)
+        available = "(" shorten($3, pair_limit) ")" $5
         if (length(version[NR] " " available) <= version_limit) {
           version[NR] = version[NR] " " available
         } else {
           continuation[NR] = available
         }
       }
-      if (length($1) > type_width) type_width = length($1)
-      if (length($2) > name_width) name_width = length($2)
+      if (length($1) > name_width) name_width = length($1)
       if (length(version[NR]) > version_width) version_width = length(version[NR])
       if (length(continuation[NR]) > version_width) version_width = length(continuation[NR])
     }
@@ -151,11 +175,11 @@ package_tables() {
       for (i = 1; i <= NR; i++) {
         if (i in heading) {
           if (i > 1) print ""
-          print heading[i]
-          row("Type", "Name", "Version", "Description")
+          print bold heading[i] reset
+          row("Name", "Version", "Description", bold, "")
         } else {
-          row(kind[i], name[i], version[i], desc[i])
-          if (continuation[i] != "") printf "%*s%s\n", type_width + name_width + 4, "", continuation[i]
+          row(name[i], version[i], desc[i], "", muted)
+          if (continuation[i] != "") printf "%*s%s%s%s\n", name_width + 2, "", muted, continuation[i], reset
         }
       }
       if (NR > 0) print ""
@@ -349,17 +373,17 @@ restart_apps() {
 }
 
 status_line 'Updating Homebrew…'
-if ! HOMEBREW_NO_COLOR=1 brew update > "$work_dir/update" 2> "$work_dir/update-errors"; then
+if ! HOMEBREW_NO_COLOR=1 brew update > "$work_dir/update" 2>&1; then
   clear_line
-  cat "$work_dir/update" "$work_dir/update-errors" >&2
+  cat "$work_dir/update" >&2
   exit 1
 fi
-new=$(new_rows formula '==> New Formulae' && new_rows cask '==> New Casks')
+new=$(new_rows formula 'New formulae' && new_rows cask 'New casks')
 brew info --json=v2 --installed > "$work_dir/before"
 brew outdated --json=v2 > "$work_dir/outdated"
 outdated=$(outdated_rows)
 clear_line
-sed '/^==> Updating Homebrew\.\.\.$/d' "$work_dir/update-errors" >&2
+update_notices
 package_tables "$new" "$outdated"
 
 failed=0

@@ -148,8 +148,14 @@ package_tables() {
       tail = 6
       return substr(value, 1, limit - tail - 3) "..." substr(value, length(value) - tail + 1)
     }
+    function version_columns(value) {
+      # Some awk implementations count bytes, but the arrow takes one terminal column.
+      gsub(/→/, ">", value)
+      return length(value)
+    }
     function row(name, version, desc, name_style, detail_style) {
-      printf "%s%-*s  %s%-*s  %s%s\n", name_style, name_width, name, detail_style, version_width, version, desc, reset
+      printf "%s%-*s  %s%s%*s  %s%s\n", name_style, name_width, name, detail_style, version,
+        version_width - version_columns(version), "", desc, reset
     }
     BEGIN { name_width = 4; version_width = 7; version_limit = 28 }
     NF == 1 { heading[NR] = $1; next }
@@ -160,22 +166,22 @@ package_tables() {
       if ($2 != "") {
         pair_limit = version_limit - 2 - length($5)
         version[NR] = shorten($2, pair_limit)
-        available = "(" shorten($3, pair_limit) ")" $5
-        if (length(version[NR] " " available) <= version_limit) {
+        available = "→ " shorten($3, pair_limit) $5
+        if (version_columns(version[NR] " " available) <= version_limit) {
           version[NR] = version[NR] " " available
         } else {
           continuation[NR] = available
         }
       }
       if (length($1) > name_width) name_width = length($1)
-      if (length(version[NR]) > version_width) version_width = length(version[NR])
-      if (length(continuation[NR]) > version_width) version_width = length(continuation[NR])
+      if (version_columns(version[NR]) > version_width) version_width = version_columns(version[NR])
+      if (version_columns(continuation[NR]) > version_width) version_width = version_columns(continuation[NR])
     }
     END {
       for (i = 1; i <= NR; i++) {
         if (i in heading) {
           if (i > 1) print ""
-          print bold heading[i] reset
+          printf "%s── %s%s\n\n", bold, heading[i], reset
           row("Name", "Version", "Description", bold, "")
         } else {
           row(name[i], version[i], desc[i], "", muted)

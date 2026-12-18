@@ -44,6 +44,10 @@ clear_line() {
   fi
 }
 
+color_enabled() {
+  [[ -t 1 && "${TERM:-dumb}" != dumb && -z "${NO_COLOR:-}" && -z "${HOMEBREW_NO_COLOR:-}" ]]
+}
+
 status_line() {
   if [[ "$interactive" == true ]]; then
     clear_line
@@ -56,9 +60,16 @@ status_line() {
 confirm() {
   local answer=''
   printf '%s [y/N] ' "$1"
-  IFS= read -r answer || true
+  if [[ -t 0 ]]; then
+    while IFS= read -r -s -k 1 answer; do
+      case "$answer" in
+        [yYnN]|$'\n'|$'\r'|$'\x04') break ;;
+      esac
+    done
+  else
+    IFS= read -r answer || true
+  fi
   if [[ "$interactive" == true ]]; then
-    printf '\e[1A'
     clear_line
   else
     printf '\n'
@@ -132,7 +143,7 @@ update_notices() {
 
 package_tables() {
   local bold='' muted='' reset=''
-  if [[ -t 1 && "${TERM:-dumb}" != dumb && -z "${NO_COLOR:-}" && -z "${HOMEBREW_NO_COLOR:-}" ]]; then
+  if color_enabled; then
     bold=$'\e[1m'
     muted=$'\e[2m'
     reset=$'\e[0m'
@@ -348,10 +359,24 @@ relaunch_app() (
   open -a "$app_path"
 )
 
+restart_result() {
+  local marker="$1" message="$2" color='' reset=''
+  if color_enabled; then
+    if [[ "$marker" == + ]]; then
+      color=$'\e[1;32m'
+    else
+      color=$'\e[1;31m'
+    fi
+    reset=$'\e[0m'
+  fi
+  printf '%s[%s]%s %s\n' "$color" "$marker" "$reset" "$message"
+}
+
 restart_apps() {
   local targets app_path executable name
   local -aU app_paths
   local failed=0
+  local first_app=true
   targets=$(upgraded_app_paths) || return 1
   for app_path in ${(f)targets}; do
     if [[ -d "$app_path" ]]; then
@@ -362,17 +387,21 @@ restart_apps() {
   for app_path in "${app_paths[@]}"; do
     executable=$(plutil -extract CFBundleExecutable raw -expect string -o - -- "$app_path/Contents/Info.plist" 2>/dev/null) || continue
     [[ -n "$executable" ]] && killall -q -0 -- "$executable" || continue
+    if [[ "$first_app" == true && -s "$work_dir/caveats" ]]; then
+      print
+    fi
+    first_app=false
     name=${app_path:t:r}
     if [[ "$restart" == all ]] || { [[ "$restart" == ask ]] && confirm "Restart $name?"; }; then
       if relaunch_app "$executable" "$app_path" </dev/null > "$work_dir/restart" 2>&1; then
-        print -r -- "$name was restarted."
+        restart_result + "$name was restarted."
       else
-        print -ru2 -- "Error: Could not restart $name."
+        restart_result x "Error: Could not restart $name." >&2
         cat "$work_dir/restart" >&2
         failed=1
       fi
     else
-      print -r -- "$name was not restarted."
+      restart_result x "$name was not restarted."
     fi
   done
   return "$failed"
@@ -425,7 +454,7 @@ if [[ "$upgrading" == true ]]; then
   ' "$work_dir/upgraded"
   if [[ -s "$work_dir/caveats" ]]; then
     print
-    cat "$work_dir/caveats"
+    print -r -- "$(< "$work_dir/caveats")"
   fi
   if [[ "$OSTYPE" == darwin* ]] && jq -e '.casks | length > 0' "$work_dir/upgraded" >/dev/null; then
     restart_apps || failed=1

@@ -219,8 +219,8 @@ run_upgrade() {
 
 filter_upgrade() {
   zmodload zsh/system
-  local section=download stage='' pending='' chunk line plain update
-  local drawn=false forwarded=false
+  local section=download stage='' pending='' chunk line plain update output_section
+  local drawn=false forwarded=false diagnostic=false
   local read_status width
   local -a timeout
 
@@ -252,6 +252,13 @@ filter_upgrade() {
       plain=${${line//$'\e'\[[0-?]#[[:space:]-\/]#[@-~]/}%$'\r'}
       update="$plain"
 
+      # Homebrew labels only the first line of a warning or error. Its body can
+      # contain unindented lines and blank paragraphs before the next heading.
+      case "$plain" in
+        (Warning|Error):*) diagnostic=true ;;
+        '==> '*|'🍺 '*) diagnostic=false ;;
+      esac
+
       case "$plain" in
         '==> Caveats') section=caveats ;;
         '==> Upgraded '[0-9]*|'==> Installation times') section=summary ;;
@@ -264,18 +271,23 @@ filter_upgrade() {
         '==> '[0-9]*' Pinned '*|'==> '[0-9]*' Deprecated or disabled '*) section=download ;;
       esac
 
-      if [[ "$section" != install || "$plain" == (Warning|Error):* || "$forwarded" == true ]]; then
+      if [[ "$section" == install ]]; then
+        print -r -- "$plain" >> "$work_dir/install"
+      fi
+
+      output_section="$section"
+      [[ "$diagnostic" == false ]] || output_section=diagnostic
+      if [[ "$output_section" != install || "$forwarded" == true ]]; then
         [[ "$drawn" == false ]] || clear_line
         drawn=false
       fi
 
-      case "$section" in
+      case "$output_section" in
         caveats) print -r -- "$plain" >> "$work_dir/caveats" ;;
         summary) ;;
-        download) printf '%s\n' "$line" ;;
+        download|diagnostic) printf '%s\n' "$line" ;;
         install)
-          print -r -- "$plain" >> "$work_dir/install"
-          if [[ "$forwarded" == true || "$plain" == (Warning|Error):* ]]; then
+          if [[ "$forwarded" == true ]]; then
             printf '%s\n' "$line"
           elif [[ "$interactive" == true ]]; then
             width=$(( COLUMNS > 1 ? COLUMNS - 1 : 79 ))
@@ -295,9 +307,9 @@ filter_upgrade() {
 
   [[ "$drawn" == false ]] || clear_line
   if [[ -n "$pending" ]]; then
-    case "$section" in
-      caveats) print -r -- "$pending" >> "$work_dir/caveats" ;;
-      summary) ;;
+    case "$diagnostic/$section" in
+      false/caveats) print -r -- "$pending" >> "$work_dir/caveats" ;;
+      false/summary) ;;
       *) print -r -- "$pending" ;;
     esac
   fi
